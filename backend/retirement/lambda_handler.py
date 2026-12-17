@@ -3,6 +3,7 @@ Retirement Specialist Agent Lambda Handler
 """
 
 import os
+import time
 import json
 import asyncio
 import logging
@@ -87,11 +88,17 @@ async def run_retirement_agent(job_id: str, portfolio_data: Dict[str, Any]) -> D
         )
         
         try:
+            logger.info(json.dumps({"event": "MODEL_STARTED", "agent": "retirement", "job_id": job_id, "model": os.getenv("BEDROCK_MODEL_ID")}))
+            started = time.monotonic()
             result = await Runner.run(
                 agent,
                 input=task,
                 max_turns=20
             )
+            usage = result.context_wrapper.usage
+            logger.info(json.dumps({"event": "MODEL_COMPLETED", "agent": "retirement", "job_id": job_id, "model": os.getenv("BEDROCK_MODEL_ID"),
+                "duration_seconds": round(time.monotonic() - started, 1),
+                "input_tokens": usage.input_tokens, "output_tokens": usage.output_tokens}))
         except (TimeoutError, asyncio.TimeoutError) as e:
             logger.warning(f"Retirement agent timeout: {e}")
             raise AgentTemporaryError(f"Timeout during agent execution: {e}")

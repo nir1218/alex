@@ -3,6 +3,7 @@ Report Writer Agent Lambda Handler
 """
 
 import os
+import time
 import json
 import asyncio
 import logging
@@ -60,12 +61,18 @@ async def run_reporter_agent(
             name="Report Writer", instructions=REPORTER_INSTRUCTIONS, model=model, tools=tools
         )
 
+        logger.info(json.dumps({"event": "MODEL_STARTED", "agent": "reporter", "job_id": job_id, "model": os.getenv("BEDROCK_MODEL_ID")}))
+        started = time.monotonic()
         result = await Runner.run(
             agent,
             input=task,
             context=context,  # Pass the context
             max_turns=10,
         )
+        usage = result.context_wrapper.usage
+        logger.info(json.dumps({"event": "MODEL_COMPLETED", "agent": "reporter", "job_id": job_id, "model": os.getenv("BEDROCK_MODEL_ID"),
+            "duration_seconds": round(time.monotonic() - started, 1),
+            "input_tokens": usage.input_tokens, "output_tokens": usage.output_tokens}))
 
         response = result.final_output
 

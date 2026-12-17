@@ -154,13 +154,13 @@ Since S3 Vectors is a new service (as of 2025), we need to create a custom polic
 Let's verify you have the necessary permissions by running:
 
 ```bash
-aws sts get-caller-identity
+aws sts get-caller-identity --no-cli-pager
 ```
 
 You should see your IAM user ARN. Next, let's check you can access SageMaker:
 
 ```bash
-aws sagemaker list-endpoints
+aws sagemaker list-endpoints --no-cli-pager
 ```
 
 This should return an empty list (no error).
@@ -179,7 +179,7 @@ cd alex  # or wherever you cloned the repo
 cp .env.example .env
 
 # Get your AWS account ID
-aws sts get-caller-identity --query Account --output text
+aws sts get-caller-identity --query Account --output text --no-cli-pager
 ```
 
 Edit the `.env` file and add your AWS account ID and default region:

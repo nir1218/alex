@@ -3,6 +3,8 @@ InstrumentTagger Agent - Classifies financial instruments using OpenAI Agents SD
 """
 
 import os
+import time
+import json
 from typing import List
 import logging
 from decimal import Decimal
@@ -195,7 +197,13 @@ async def classify_instrument(
                 output_type=InstrumentClassification,  # Specify structured output type
             )
 
+            logger.info(json.dumps({"event": "MODEL_STARTED", "agent": "tagger", "symbol": symbol, "model": os.getenv("BEDROCK_MODEL_ID")}))
+            started = time.monotonic()
             result = await Runner.run(agent, input=task, max_turns=5)
+            usage = result.context_wrapper.usage
+            logger.info(json.dumps({"event": "MODEL_COMPLETED", "agent": "tagger", "symbol": symbol, "model": os.getenv("BEDROCK_MODEL_ID"),
+                "duration_seconds": round(time.monotonic() - started, 1),
+                "input_tokens": usage.input_tokens, "output_tokens": usage.output_tokens}))
 
             # Extract the structured output from RunResult using final_output_as
             return result.final_output_as(InstrumentClassification)

@@ -1,4 +1,4 @@
-import { useUser, UserButton, Protect } from "@clerk/nextjs";
+import { useUser, UserButton, Show } from "@clerk/nextjs";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { ReactNode } from "react";
@@ -16,7 +16,7 @@ export default function Layout({ children }: LayoutProps) {
   const isActive = (path: string) => router.pathname === path;
 
   return (
-    <Protect fallback={
+    <Show when="signed-in" fallback={
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
         <div className="text-center">
           <p className="text-gray-600">Redirecting to sign in...</p>
@@ -86,7 +86,7 @@ export default function Layout({ children }: LayoutProps) {
                 <span className="hidden sm:inline text-sm text-gray-600">
                   {user?.firstName || user?.emailAddresses[0]?.emailAddress}
                 </span>
-                <UserButton afterSignOutUrl="/" />
+                <UserButton />
               </div>
             </div>
 
@@ -163,6 +163,6 @@ export default function Layout({ children }: LayoutProps) {
           </div>
         </footer>
       </div>
-    </Protect>
+    </Show>
   );
 }

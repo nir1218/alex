@@ -1,4 +1,4 @@
-import { SignInButton, SignUpButton, SignedIn, SignedOut, UserButton } from "@clerk/nextjs";
+import { SignInButton, SignUpButton, Show, UserButton } from "@clerk/nextjs";
 import Link from "next/link";
 import Head from "next/head";
 
@@ -16,7 +16,7 @@ export default function Home() {
             Alex <span className="text-primary">AI Financial Advisor</span>
           </div>
           <div className="flex gap-4">
-            <SignedOut>
+            <Show when="signed-out">
               <SignInButton mode="modal">
                 <button className="px-6 py-2 text-primary border border-primary rounded-lg hover:bg-primary hover:text-white transition-colors">
                   Sign In
@@ -27,17 +27,17 @@ export default function Home() {
                   Get Started
                 </button>
               </SignUpButton>
-            </SignedOut>
-            <SignedIn>
+            </Show>
+            <Show when="signed-in">
               <div className="flex items-center gap-4">
                 <Link href="/dashboard">
                   <button className="px-6 py-2 bg-ai-accent text-white rounded-lg hover:bg-purple-700 transition-colors">
                     Go to Dashboard
                   </button>
                 </Link>
-                <UserButton afterSignOutUrl="/" />
+                <UserButton />
               </div>
-            </SignedIn>
+            </Show>
           </div>
         </div>
       </nav>
@@ -53,20 +53,20 @@ export default function Home() {
             plan your retirement, and optimize your investments.
           </p>
           <div className="flex gap-6 justify-center">
-            <SignedOut>
+            <Show when="signed-out">
               <SignUpButton mode="modal">
                 <button className="px-8 py-4 bg-ai-accent text-white text-lg rounded-lg hover:bg-purple-700 transition-colors shadow-lg">
                   Start Your Analysis
                 </button>
               </SignUpButton>
-            </SignedOut>
-            <SignedIn>
+            </Show>
+            <Show when="signed-in">
               <Link href="/dashboard">
                 <button className="px-8 py-4 bg-ai-accent text-white text-lg rounded-lg hover:bg-purple-700 transition-colors shadow-lg">
                   Open Dashboard
                 </button>
               </Link>
-            </SignedIn>
+            </Show>
             <button className="px-8 py-4 border-2 border-primary text-primary text-lg rounded-lg hover:bg-primary hover:text-white transition-colors">
               Watch Demo
             </button>

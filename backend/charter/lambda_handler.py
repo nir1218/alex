@@ -3,6 +3,7 @@ Chart Maker Agent Lambda Handler
 """
 
 import os
+import time
 import json
 import asyncio
 import logging
@@ -48,11 +49,17 @@ async def run_charter_agent(job_id: str, portfolio_data: Dict[str, Any], db=None
             model=model
         )
         
+        logger.info(json.dumps({"event": "MODEL_STARTED", "agent": "charter", "job_id": job_id, "model": os.getenv("BEDROCK_MODEL_ID")}))
+        started = time.monotonic()
         result = await Runner.run(
             agent,
             input=task,
             max_turns=5  # Reduced since we expect one-shot JSON response
         )
+        usage = result.context_wrapper.usage
+        logger.info(json.dumps({"event": "MODEL_COMPLETED", "agent": "charter", "job_id": job_id, "model": os.getenv("BEDROCK_MODEL_ID"),
+            "duration_seconds": round(time.monotonic() - started, 1),
+            "input_tokens": usage.input_tokens, "output_tokens": usage.output_tokens}))
         
         # Extract and parse JSON from the output
         output = result.final_output

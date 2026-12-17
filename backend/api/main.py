@@ -507,6 +507,8 @@ async def trigger_analysis(request: AnalyzeRequest, clerk_user_id: str = Depends
             request_payload=request.model_dump()
         )
 
+        logger.info(json.dumps({"event": "ANALYSIS_TRIGGERED", "job_id": str(job_id), "user_id": clerk_user_id}))
+
         # Get the created job
         job = db.jobs.find_by_id(job_id)
 

@@ -43,7 +43,7 @@ async def invoke_lambda_agent(
         return {"success": True, "message": f"[Mock] {agent_name} completed", "mock": True}
 
     try:
-        logger.info(f"Invoking {agent_name} Lambda: {function_name}")
+        logger.info(json.dumps({"event": "AGENT_INVOKED", "agent": agent_name, "job_id": payload.get("job_id")}))
 
         response = lambda_client.invoke(
             FunctionName=function_name,

@@ -3,9 +3,11 @@ Financial Planner Orchestrator Lambda Handler
 """
 
 import os
+import time
 import json
 import asyncio
 import logging
+from datetime import datetime, timezone
 from typing import Dict, Any
 
 from agents import Agent, Runner, trace
@@ -32,6 +34,10 @@ logger.setLevel(logging.INFO)
 # Initialize database
 db = Database()
 
+def log_event(event: str, **fields) -> None:
+    """Write one structured (JSON) log line."""
+    logger.info(json.dumps({"event": event, **fields, "timestamp": datetime.now(timezone.utc).isoformat()}))
+
 @retry(
     retry=retry_if_exception_type(RateLimitError),
     stop=stop_after_attempt(5),
@@ -40,7 +46,11 @@ db = Database()
 )
 async def run_orchestrator(job_id: str) -> None:
     """Run the orchestrator agent to coordinate portfolio analysis."""
+    start_time = datetime.now(timezone.utc)
     try:
+        job = db.jobs.find_by_id(job_id) or {}
+        log_event("PLANNER_STARTED", job_id=job_id, user_id=job.get("clerk_user_id"))
+
         # Update job status to running
         db.jobs.update_status(job_id, 'running')
         
@@ -67,19 +77,29 @@ async def run_orchestrator(job_id: str) -> None:
                 tools=tools
             )
             
+            logger.info(json.dumps({"event": "MODEL_STARTED", "agent": "planner", "job_id": job_id, "model": os.getenv("BEDROCK_MODEL_ID")}))
+            started = time.monotonic()
             result = await Runner.run(
                 agent,
                 input=task,
                 context=context,
                 max_turns=20
             )
+            usage = result.context_wrapper.usage
+            logger.info(json.dumps({"event": "MODEL_COMPLETED", "agent": "planner", "job_id": job_id, "model": os.getenv("BEDROCK_MODEL_ID"),
+                "duration_seconds": round(time.monotonic() - started, 1),
+                "input_tokens": usage.input_tokens, "output_tokens": usage.output_tokens}))
             
             # Mark job as completed after all agents finish
             db.jobs.update_status(job_id, "completed")
             logger.info(f"Planner: Job {job_id} completed successfully")
+            log_event("PLANNER_COMPLETED", job_id=job_id, status="success",
+                      duration_seconds=(datetime.now(timezone.utc) - start_time).total_seconds())
             
     except Exception as e:
         logger.error(f"Planner: Error in orchestration: {e}", exc_info=True)
+        log_event("PLANNER_FAILED", job_id=job_id, status="failed", error=str(e),
+                  duration_seconds=(datetime.now(timezone.utc) - start_time).total_seconds())
         db.jobs.update_status(job_id, 'failed', error_message=str(e))
         raise
 

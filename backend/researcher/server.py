@@ -2,16 +2,16 @@
 Alex Researcher Service - Investment Advice Agent
 """
 
-import os
 import logging
-from datetime import datetime, UTC
-from typing import Any, Optional
+import os
+from datetime import UTC, datetime
+from typing import Any
 
-from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel
-from dotenv import load_dotenv
 from agents import Agent, RunHooks, Runner, trace
 from agents.extensions.models.litellm_model import LitellmModel
+from dotenv import load_dotenv
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel
 
 # Suppress LiteLLM warnings about optional dependencies
 logging.basicConfig(level=logging.INFO)
@@ -19,7 +19,7 @@ logging.getLogger("LiteLLM").setLevel(logging.CRITICAL)
 logger = logging.getLogger(__name__)
 
 # Import from our modules
-from context import get_agent_instructions, DEFAULT_RESEARCH_PROMPT
+from context import DEFAULT_RESEARCH_PROMPT, get_agent_instructions
 from mcp_servers import create_playwright_mcp_server
 from tools import ingest_financial_document
 
@@ -60,7 +60,7 @@ class ResearchLoggingHooks(RunHooks):
 
 # Request model
 class ResearchRequest(BaseModel):
-    topic: Optional[str] = None  # Optional - if not provided, agent picks a topic
+    topic: str | None = None  # Optional - if not provided, agent picks a topic
 
 
 async def run_research_agent(topic: str = None) -> str:
@@ -79,7 +79,7 @@ async def run_research_agent(topic: str = None) -> str:
             _trim_for_log(query, max_length=500),
         )
 
-    region = os.environ.get("BEDROCK_REGION", "us-west-2")
+    region = os.environ.get("BEDROCK_REGION", "us-east-1")
     os.environ["AWS_REGION_NAME"] = region
     os.environ["AWS_REGION"] = region
     os.environ["AWS_DEFAULT_REGION"] = region
@@ -185,7 +185,11 @@ async def research_auto():
         }
     except Exception as e:
         print(f"Error in automated research: {e}")
-        return {"status": "error", "timestamp": datetime.now(UTC).isoformat(), "error": str(e)}
+        return {
+            "status": "error",
+            "timestamp": datetime.now(UTC).isoformat(),
+            "error": str(e),
+        }
 
 
 @app.get("/health")
@@ -203,7 +207,9 @@ async def health():
     return {
         "service": "Alex Researcher",
         "status": "healthy",
-        "alex_api_configured": bool(os.getenv("ALEX_API_ENDPOINT") and os.getenv("ALEX_API_KEY")),
+        "alex_api_configured": bool(
+            os.getenv("ALEX_API_ENDPOINT") and os.getenv("ALEX_API_KEY")
+        ),
         "timestamp": datetime.now(UTC).isoformat(),
         "debug_container": container_indicators,
         "aws_region": os.environ.get("AWS_DEFAULT_REGION", "not set"),
@@ -219,7 +225,9 @@ async def test_bedrock():
         import boto3
 
         region = os.environ.get("BEDROCK_REGION", "us-west-2")
-        model_id = os.environ.get("RESEARCHER_MODEL", "bedrock/converse/openai.gpt-oss-120b-1:0")
+        model_id = os.environ.get(
+            "RESEARCHER_MODEL", "bedrock/converse/openai.gpt-oss-120b-1:0"
+        )
 
         os.environ["AWS_REGION_NAME"] = region
         os.environ["AWS_REGION"] = region
@@ -234,10 +242,12 @@ async def test_bedrock():
             bedrock_client = boto3.client("bedrock", region_name=region)
             models = bedrock_client.list_foundation_models()
             openai_models = [
-                m["modelId"] for m in models["modelSummaries"] if "openai" in m["modelId"].lower()
+                m["modelId"]
+                for m in models["modelSummaries"]
+                if "openai" in m["modelId"].lower()
             ]
         except Exception as list_error:
-            openai_models = f"Error listing: {str(list_error)}"
+            openai_models = f"Error listing: {list_error!s}"
 
         model = LitellmModel(model=model_id)
 
@@ -247,7 +257,9 @@ async def test_bedrock():
             model=model,
         )
 
-        result = await Runner.run(agent, input="Say hello in 5 words or less", max_turns=1)
+        result = await Runner.run(
+            agent, input="Say hello in 5 words or less", max_turns=1
+        )
 
         return {
             "status": "success",
@@ -268,7 +280,9 @@ async def test_bedrock():
             "type": type(e).__name__,
             "traceback": traceback.format_exc(),
             "debug": {
-                "boto3_session_region": session.region_name if "session" in locals() else "unknown",
+                "boto3_session_region": session.region_name
+                if "session" in locals()
+                else "unknown",
                 "env_vars": {
                     "AWS_REGION_NAME": os.environ.get("AWS_REGION_NAME"),
                     "AWS_REGION": os.environ.get("AWS_REGION"),
